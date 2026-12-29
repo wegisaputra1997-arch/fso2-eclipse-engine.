@@ -1,9 +1,0 @@
-{
-  "name": "fso2-eclipse-engine",
-  "version": "9.8.0",
-  "type": "module",
-  "description": "FSO2 Eclipse Engine v9.8 core logic with side-by-side NASA reference comparison.",
-  "exports": {
-    ".": "./engine/fso2-eclipse-engine.js"
-  }
-}
