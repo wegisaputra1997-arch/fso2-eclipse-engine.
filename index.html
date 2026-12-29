@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>FSO2 Eclipse Engine v9.8 — Audit & Komparasi</title>
+  <style>
+    :root {
+      --bg: #070d19;
+      --panel: rgba(15, 27, 48, 0.86);
+      --border: rgba(148, 184, 235, 0.18);
+      --text: #e6eefc;
+      --muted: #93a7c7;
+      --accent: #4da3ff;
+      --ok: #2ecc71;
+      --warn: #f1c40f;
+      --bad: #ff6b6b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top, #10203d 0%, var(--bg) 65%);
+      color: var(--text);
+      padding: 16px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .head {
+      display: flex; flex-wrap: wrap; gap: 12px;
+      align-items: center; justify-content: space-between;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 16px; backdrop-filter: blur(10px);
+    }
+    h1 { margin: 0; font-size: 1.15rem; }
+    .sub { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+    .stats {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px; margin: 14px 0;
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px;
+    }
+    .card .k { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
+    .card .v { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
+    .controls {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;
+    }
+    input, select {
+      background: #0b1629; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; font-size: 0.9rem;
+    }
+    .table-wrap {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; overflow-x: auto;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; background: rgba(8, 16, 30, 0.7); }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; }
+    .ok { background: rgba(46, 204, 113, 0.16); color: var(--ok); }
+    .warn { background: rgba(241, 196, 15, 0.16); color: var(--warn); }
+    .bad { background: rgba(255, 107, 107, 0.16); color: var(--bad); }
+    .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <div>
+        <h1>FSO2 Eclipse Engine v9.8</h1>
+        <div class="sub">Mesin inti terisolasi · Kolom NASA Besselian Ref hanya pembanding antarmuka</div>
+      </div>
+      <div id="metaStatus" class="sub">Memuat dataset...</div>
+    </div>
+
+    <div class="stats" id="stats"></div>
+
+    <div class="controls">
+      <input id="qDate" type="search" placeholder="Cari tanggal (mis. 2026-08-12)" />
+      <select id="fLabel">
+        <option value="">Semua Label Engine</option>
+        <option value="CINCIN">CINCIN</option>
+        <option value="TOTAL">TOTAL</option>
+        <option value="PARTIAL">PARTIAL</option>
+        <option value="HIBRIDA">HIBRIDA</option>
+      </select>
+      <select id="fFlag">
+        <option value="">Semua Audit Flag</option>
+        <option value="OK">OK</option>
+        <option value="TYPE-UNCERTAIN">TYPE-UNCERTAIN</option>
+        <option value="GATE-PERIGEE">GATE-PERIGEE</option>
+        <option value="NODE-FP-RISK">NODE-FP-RISK</option>
+        <option value="NAMA-BEDA">NAMA-BEDA</option>
+      </select>
+      <select id="fComp">
+        <option value="">Komparasi: Semua</option>
+        <option value="MATCH">MATCH</option>
+        <option value="BEDA">BEDA</option>
+        <option value="N/A">N/A</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Tanggal</th>
+            <th>Engine Label</th>
+            <th>Rule Label</th>
+            <th>Offset</th>
+            <th>Ratio</th>
+            <th>Conf (T/Tp)</th>
+            <th>Audit Flag</th>
+            <th>Ref Pembanding (NASA)</th>
+            <th>Status Ref</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script type="module">
+    import { loadFso2Engine } from "./loader.js";
+
+    const $ = (id) => document.getElementById(id);
+    const rowsEl = $("rows");
+    const statsEl = $("stats");
+    const metaEl = $("metaStatus");
+
+    let allRecords = [];
+
+    function renderStats(records) {
+      const okCount = records.filter(r => r.output.audit_flag === "OK").length;
+      const matchCount = records.filter(r => r.comparison.name_status === "MATCH").length;
+      const diffCount = records.filter(r => r.comparison.name_status === "BEDA").length;
+      const avgTime = (records.reduce((a, b) => a + b.output.time_conf_pct, 0) / (records.length || 1)).toFixed(1);
+
+      statsEl.innerHTML = [
+        ["Total Data", records.length],
+        ["Audit OK", okCount],
+        ["Avg Time Conf", `${avgTime}%`],
+        ["Ref MATCH / BEDA", `${matchCount} / ${diffCount}`],
+      ].map(([k, v]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
+    }
+
+    function compBadge(status) {
+      if (status === "MATCH") return `<span class="badge ok">MATCH</span>`;
+      if (status === "BEDA") return `<span class="badge bad">BEDA</span>`;
+      return `<span class="badge warn">N/A</span>`;
+    }
+
+    function renderTable() {
+      const q = $("qDate").value.trim().toLowerCase();
+      const lbl = $("fLabel").value;
+      const flg = $("fFlag").value;
+      const cmp = $("fComp").value;
+
+      const filtered = allRecords.filter(r => {
+        if (q && !r.date.toLowerCase().includes(q)) return false;
+        if (lbl && r.output.label !== lbl) return false;
+        if (flg && !r.output.audit_flag.includes(flg)) return false;
+        if (cmp && r.comparison.name_status !== cmp) return false;
+        return true;
+      });
+
+      rowsEl.innerHTML = filtered.map(r => {
+        const flagCls = r.output.audit_flag === "OK" ? "ok" : "warn";
+        const refText = r.comparison.ref_name ?? `<span class="muted">-</span>`;
+        return `
+          <tr>
+            <td><strong>${r.date}</strong></td>
+            <td>${r.output.label}</td>
+            <td class="${r.guards.rule_matches_label_v9_8 ? "muted" : "warn"}">${r.output.rule_label}</td>
+            <td>${r.params.offset.toFixed(4)}</td>
+            <td>${r.params.ratio.toFixed(4)}</td>
+            <td>${r.output.time_conf_pct}% / ${r.output.type_conf_pct}%</td>
+            <td><span class="badge ${flagCls}">${r.output.audit_flag || "OK"}</span></td>
+            <td>${refText}</td>
+            <td>${compBadge(r.comparison.name_status)}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    try {
+      const engine = await loadFso2Engine();
+      allRecords = engine.listAll();
+      metaEl.textContent = `${engine.meta.name} v${engine.meta.version} · ${engine.count} baris`;
+      renderStats(allRecords);
+      renderTable();
+      ["qDate", "fLabel", "fFlag", "fComp"].forEach(id => $(id).addEventListener("input", renderTable));
+    } catch (err) {
+      metaEl.innerHTML = `<span class="badge bad">${err.message}</span>`;
+    }
+  </script>
+</body>
+</html>
+
