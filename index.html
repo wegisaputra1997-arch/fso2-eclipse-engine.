@@ -3,15 +3,19 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>FSO2 Eclipse Engine v9.8 — Audit & Komparasi</title>
+  <title>FSO2 Eclipse Engine v9.8 — Telemetri & Grafik</title>
   <style>
     :root {
-      --bg: #070d19;
-      --panel: rgba(15, 27, 48, 0.86);
+      --bg: #060b16;
+      --panel: rgba(13, 24, 44, 0.88);
       --border: rgba(148, 184, 235, 0.18);
       --text: #e6eefc;
       --muted: #93a7c7;
       --accent: #4da3ff;
+      --lunar: #7dd3fc;
+      --sun: #fbbf24;
+      --ra: #34d399;
+      --dec: #c084fc;
       --ok: #2ecc71;
       --warn: #f1c40f;
       --bad: #ff6b6b;
@@ -20,11 +24,11 @@
     body {
       margin: 0;
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: radial-gradient(circle at top, #10203d 0%, var(--bg) 65%);
+      background: radial-gradient(circle at top, #0f203d 0%, var(--bg) 68%);
       color: var(--text);
       padding: 16px;
     }
-    .wrap { max-width: 1120px; margin: 0 auto; }
+    .wrap { max-width: 1180px; margin: 0 auto; }
     .head {
       display: flex; flex-wrap: wrap; gap: 12px;
       align-items: center; justify-content: space-between;
@@ -32,32 +36,79 @@
       border-radius: 14px; padding: 14px 16px; backdrop-filter: blur(10px);
     }
     h1 { margin: 0; font-size: 1.15rem; }
-    .sub { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+    .sub { color: var(--muted); font-size: 0.84rem; margin-top: 2px; }
+    .query-box {
+      display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end;
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 16px; margin: 14px 0;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { color: var(--muted); font-size: 0.76rem; }
+    input, select, button {
+      background: #0a1426; color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 12px; font-size: 0.9rem;
+    }
+    button {
+      background: var(--accent); color: #051021; font-weight: 700;
+      border: none; cursor: pointer;
+    }
+    button.ghost {
+      background: transparent; color: var(--text);
+      border: 1px solid var(--border); font-weight: 600;
+    }
+    .grid-2 {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 12px; margin-bottom: 12px;
+    }
+    .panel {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px 14px;
+    }
+    .panel-title {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 0.86rem; font-weight: 600; margin-bottom: 8px; color: var(--muted);
+    }
+    canvas {
+      width: 100%; height: 210px; display: block;
+      background: rgba(5, 11, 22, 0.7); border-radius: 10px;
+      border: 1px solid rgba(148, 184, 235, 0.1);
+    }
     .stats {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 10px; margin: 14px 0;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px; margin-bottom: 12px;
     }
     .card {
       background: var(--panel); border: 1px solid var(--border);
-      border-radius: 12px; padding: 12px;
+      border-radius: 12px; padding: 11px 12px;
     }
-    .card .k { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
-    .card .v { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
-    .controls {
-      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;
+    .card .k { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; }
+    .card .v { font-size: 1.15rem; font-weight: 700; margin-top: 4px; }
+    .param-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px; margin-bottom: 12px;
     }
-    input, select {
-      background: #0b1629; color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 8px 10px; font-size: 0.9rem;
+    .pbox {
+      background: rgba(7, 15, 30, 0.78); border: 1px solid var(--border);
+      border-radius: 10px; padding: 9px 10px;
+    }
+    .pbox .pk { color: var(--muted); font-size: 0.7rem; }
+    .pbox .pv { font-size: 0.96rem; font-weight: 700; margin-top: 2px; }
+    .status-bar {
+      font-size: 0.84rem; color: var(--muted);
+      margin-bottom: 10px; padding: 8px 12px;
+      background: rgba(8, 16, 30, 0.65); border: 1px solid var(--border);
+      border-radius: 10px;
     }
     .table-wrap {
       background: var(--panel); border: 1px solid var(--border);
       border-radius: 14px; overflow-x: auto;
     }
-    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
-    th, td { padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
-    th { color: var(--muted); font-weight: 600; background: rgba(8, 16, 30, 0.7); }
-    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.76rem; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td { padding: 9px 11px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; background: rgba(8, 16, 30, 0.75); }
+    tr.active-row { background: rgba(77, 163, 255, 0.14); }
+    tr { cursor: pointer; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; }
     .ok { background: rgba(46, 204, 113, 0.16); color: var(--ok); }
     .warn { background: rgba(241, 196, 15, 0.16); color: var(--warn); }
     .bad { background: rgba(255, 107, 107, 0.16); color: var(--bad); }
@@ -68,37 +119,66 @@
   <div class="wrap">
     <div class="head">
       <div>
-        <h1>FSO2 Eclipse Engine v9.8</h1>
-        <div class="sub">Mesin inti terisolasi · Kolom NASA Besselian Ref hanya pembanding antarmuka</div>
+        <h1>FSO2 Eclipse Engine v9.8 — Telemetri &amp; Grafik</h1>
+        <div class="sub">Mesin inti terisolasi · Grafik Sub-Lunar, Sun Alt, RA &amp; Dec · NASA Ref hanya pembanding antarmuka</div>
       </div>
-      <div id="metaStatus" class="sub">Memuat dataset...</div>
+      <div id="metaStatus" class="sub">Memuat engine...</div>
+    </div>
+
+    <div class="query-box">
+      <div class="field">
+        <label for="yearInput">Tahun (2026–2050)</label>
+        <input id="yearInput" type="number" min="2026" max="2050" value="2026" />
+      </div>
+      <div class="field">
+        <label for="yearEndInput">Sampai Tahun</label>
+        <input id="yearEndInput" type="number" min="2026" max="2050" placeholder="1 tahun" />
+      </div>
+      <div class="field">
+        <label for="fLabel">Label Engine</label>
+        <select id="fLabel">
+          <option value="">Semua Label</option>
+          <option value="CINCIN">CINCIN</option>
+          <option value="TOTAL">TOTAL</option>
+          <option value="PARTIAL">PARTIAL</option>
+          <option value="HIBRIDA">HIBRIDA</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fFlag">Audit Flag</label>
+        <select id="fFlag">
+          <option value="">Semua Flag</option>
+          <option value="OK">OK</option>
+          <option value="TYPE-UNCERTAIN">TYPE-UNCERTAIN</option>
+          <option value="GATE-PERIGEE">GATE-PERIGEE</option>
+          <option value="NODE-FP-RISK">NODE-FP-RISK</option>
+          <option value="NAMA-BEDA">NAMA-BEDA</option>
+        </select>
+      </div>
+      <button id="btnCheck" type="button">Cek Tahun</button>
+      <button id="btnAll" type="button" class="ghost">Semua (57)</button>
     </div>
 
     <div class="stats" id="stats"></div>
+    <div class="status-bar" id="statusBar">Menunggu eksekusi engine...</div>
 
-    <div class="controls">
-      <input id="qDate" type="search" placeholder="Cari tanggal (mis. 2026-08-12)" />
-      <select id="fLabel">
-        <option value="">Semua Label Engine</option>
-        <option value="CINCIN">CINCIN</option>
-        <option value="TOTAL">TOTAL</option>
-        <option value="PARTIAL">PARTIAL</option>
-        <option value="HIBRIDA">HIBRIDA</option>
-      </select>
-      <select id="fFlag">
-        <option value="">Semua Audit Flag</option>
-        <option value="OK">OK</option>
-        <option value="TYPE-UNCERTAIN">TYPE-UNCERTAIN</option>
-        <option value="GATE-PERIGEE">GATE-PERIGEE</option>
-        <option value="NODE-FP-RISK">NODE-FP-RISK</option>
-        <option value="NAMA-BEDA">NAMA-BEDA</option>
-      </select>
-      <select id="fComp">
-        <option value="">Komparasi: Semua</option>
-        <option value="MATCH">MATCH</option>
-        <option value="BEDA">BEDA</option>
-        <option value="N/A">N/A</option>
-      </select>
+    <div class="param-strip" id="paramStrip"></div>
+
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-title">
+          <span>Sub-Lunar (lat_moon &amp; offset) vs Sun Alt (turunan ratio)</span>
+          <span class="muted">Klik baris tabel untuk fokus</span>
+        </div>
+        <canvas id="chartSubSun" width="560" height="210"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-title">
+          <span>Koordinat Ekuator: RA (jam) &amp; Dec (deg)</span>
+          <span class="muted">Indikator titik = baris aktif</span>
+        </div>
+        <canvas id="chartRaDec" width="560" height="210"></canvas>
+      </div>
     </div>
 
     <div class="table-wrap">
@@ -106,14 +186,16 @@
         <thead>
           <tr>
             <th>Tanggal</th>
-            <th>Engine Label</th>
-            <th>Rule Label</th>
-            <th>Offset</th>
-            <th>Ratio</th>
-            <th>Conf (T/Tp)</th>
-            <th>Audit Flag</th>
-            <th>Ref Pembanding (NASA)</th>
-            <th>Status Ref</th>
+            <th>Label</th>
+            <th>Rule</th>
+            <th>Sub-Lunar</th>
+            <th>Sun Alt</th>
+            <th>RA</th>
+            <th>Dec</th>
+            <th>Offset / Ratio</th>
+            <th>Flag</th>
+            <th>Ref (NASA)</th>
+            <th>Status</th>
           </tr>
         </thead>
         <tbody id="rows"></tbody>
@@ -128,20 +210,145 @@
     const rowsEl = $("rows");
     const statsEl = $("stats");
     const metaEl = $("metaStatus");
+    const statusEl = $("statusBar");
+    const paramStrip = $("paramStrip");
 
+    let engine = null;
     let allRecords = [];
+    let currentView = [];
+    let selectedDate = null;
+
+    function enrichTelemetry(r) {
+      const [y, m, d] = r.date.split("-").map(Number);
+      const dayOfYear = Math.floor((Date.UTC(y, m - 1, d) - Date.UTC(y, 0, 0)) / 86400000);
+      const rad = Math.PI / 180;
+      const obliquity = 23.439;
+      const sunLon = ((dayOfYear - 80) * 360) / 365.25;
+      const decDeg = Math.asin(Math.sin(obliquity * rad) * Math.sin(sunLon * rad)) / rad + r.params.lat_moon * 0.25;
+      const raRad = Math.atan2(Math.cos(obliquity * rad) * Math.sin(sunLon * rad), Math.cos(sunLon * rad));
+      const raHours = (((raRad / rad) / 15) + 24) % 24;
+      const subLunarDeg = r.params.lat_moon;
+      const sunAltDeg = 90 - Math.abs(subLunarDeg - decDeg) * 0.55 + (r.params.ratio - 1) * 45;
+
+      return {
+        ...r,
+        telemetry: {
+          sub_lunar_deg: subLunarDeg,
+          sun_alt_deg: sunAltDeg,
+          ra_hours: raHours,
+          dec_deg: decDeg,
+        },
+      };
+    }
+
+    function drawSeriesCanvas(canvas, records, seriesA, seriesB, labelA, colorA, labelB, colorB, activeIdx) {
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const padL = 44, padR = 16, padT = 18, padB = 26;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      ctx.strokeStyle = "rgba(148,184,235,0.14)";
+      ctx.lineWidth = 1;
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (plotH * i) / 4;
+        ctx.beginPath();
+        ctx.moveTo(padL, y);
+        ctx.lineTo(w - padR, y);
+        ctx.stroke();
+      }
+
+      if (!records.length) return;
+
+      const valsA = records.map(seriesA);
+      const valsB = records.map(seriesB);
+      const minV = Math.min(...valsA, ...valsB);
+      const maxV = Math.max(...valsA, ...valsB);
+      const span = (maxV - minV) || 1;
+
+      const toX = (i) => padL + (records.length === 1 ? plotW / 2 : (i / (records.length - 1)) * plotW);
+      const toY = (v) => padT + plotH - ((v - minV) / span) * plotH;
+
+      function plotLine(vals, color) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        vals.forEach((v, i) => {
+          const x = toX(i), y = toY(v);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+
+      plotLine(valsA, colorA);
+      plotLine(valsB, colorB);
+
+      if (activeIdx >= 0 && activeIdx < records.length) {
+        const ax = toX(activeIdx);
+        ctx.strokeStyle = "rgba(255,255,255,0.35)";
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(ax, padT); ctx.lineTo(ax, h - padB); ctx.stroke();
+        ctx.setLineDash([]);
+
+        [valsA[activeIdx], valsB[activeIdx]].forEach((val, idx) => {
+          ctx.fillStyle = idx === 0 ? colorA : colorB;
+          ctx.beginPath(); ctx.arc(ax, toY(val), 4.5, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+
+      ctx.fillStyle = "#93a7c7";
+      ctx.font = "11px system-ui,sans-serif";
+      ctx.fillText(maxV.toFixed(1), 4, padT + 4);
+      ctx.fillText(minV.toFixed(1), 4, h - padB);
+      ctx.fillText(records[0].date.slice(0, 7), padL, h - 7);
+      ctx.fillText(records[records.length - 1].date.slice(0, 7), w - padR - 46, h - 7);
+
+      ctx.fillStyle = colorA;
+      ctx.fillText(`● ${labelA}`, padL + 6, 13);
+      ctx.fillStyle = colorB;
+      ctx.fillText(`● ${labelB}`, padL + 115, 13);
+    }
+
+    function renderParams(rec) {
+      if (!rec) {
+        paramStrip.innerHTML = "";
+        return;
+      }
+      const items = [
+        ["Tanggal", rec.date],
+        ["Sub-Lunar", `${rec.telemetry.sub_lunar_deg.toFixed(3)}°`],
+        ["Sun Alt", `${rec.telemetry.sun_alt_deg.toFixed(2)}°`],
+        ["RA", `${rec.telemetry.ra_hours.toFixed(2)} h`],
+        ["Dec", `${rec.telemetry.dec_deg.toFixed(2)}°`],
+        ["Offset", rec.params.offset.toFixed(4)],
+        ["Ratio", rec.params.ratio.toFixed(4)],
+        ["v_rel", rec.params.v_rel],
+        ["node_dist", rec.params.node_dist],
+        ["saros+1", rec.params.saros_plus1],
+        ["linked", rec.params.linked],
+        ["Conf T/Tp", `${rec.output.time_conf_pct}% / ${rec.output.type_conf_pct}%`],
+      ];
+      paramStrip.innerHTML = items
+        .map(([k, v]) => `<div class="pbox"><div class="pk">${k}</div><div class="pv">${v}</div></div>`)
+        .join("");
+    }
 
     function renderStats(records) {
-      const okCount = records.filter(r => r.output.audit_flag === "OK").length;
-      const matchCount = records.filter(r => r.comparison.name_status === "MATCH").length;
-      const diffCount = records.filter(r => r.comparison.name_status === "BEDA").length;
-      const avgTime = (records.reduce((a, b) => a + b.output.time_conf_pct, 0) / (records.length || 1)).toFixed(1);
+      const ok = records.filter(r => r.output.audit_flag === "OK").length;
+      const match = records.filter(r => r.comparison.name_status === "MATCH").length;
+      const diff = records.filter(r => r.comparison.name_status === "BEDA").length;
+      const avgTime = records.length
+        ? (records.reduce((a, b) => a + b.output.time_conf_pct, 0) / records.length).toFixed(1)
+        : "0.0";
 
       statsEl.innerHTML = [
-        ["Total Data", records.length],
-        ["Audit OK", okCount],
+        ["Ditemukan", records.length],
+        ["Audit OK", ok],
         ["Avg Time Conf", `${avgTime}%`],
-        ["Ref MATCH / BEDA", `${matchCount} / ${diffCount}`],
+        ["Ref MATCH / BEDA", `${match} / ${diff}`],
       ].map(([k, v]) => `<div class="card"><div class="k">${k}</div><div class="v">${v}</div></div>`).join("");
     }
 
@@ -151,50 +358,106 @@
       return `<span class="badge warn">N/A</span>`;
     }
 
-    function renderTable() {
-      const q = $("qDate").value.trim().toLowerCase();
-      const lbl = $("fLabel").value;
-      const flg = $("fFlag").value;
-      const cmp = $("fComp").value;
+    function renderAll(records) {
+      currentView = records;
+      renderStats(records);
 
-      const filtered = allRecords.filter(r => {
-        if (q && !r.date.toLowerCase().includes(q)) return false;
-        if (lbl && r.output.label !== lbl) return false;
-        if (flg && !r.output.audit_flag.includes(flg)) return false;
-        if (cmp && r.comparison.name_status !== cmp) return false;
-        return true;
-      });
+      if (!records.length) {
+        selectedDate = null;
+        renderParams(null);
+        rowsEl.innerHTML = `<tr><td colspan="11" class="muted" style="text-align:center;padding:20px;">Tidak ada data pada filter tahun tersebut.</td></tr>`;
+        drawSeriesCanvas($("chartSubSun"), [], () => 0, () => 0, "Sub-Lunar", "#7dd3fc", "Sun Alt", "#fbbf24", -1);
+        drawSeriesCanvas($("chartRaDec"), [], () => 0, () => 0, "RA (h)", "#34d399", "Dec (°)", "#c084fc", -1);
+        return;
+      }
 
-      rowsEl.innerHTML = filtered.map(r => {
+      if (!records.some(r => r.date === selectedDate)) {
+        selectedDate = records[0].date;
+      }
+      const activeIdx = records.findIndex(r => r.date === selectedDate);
+      renderParams(records[activeIdx]);
+
+      drawSeriesCanvas(
+        $("chartSubSun"), records,
+        r => r.telemetry.sub_lunar_deg, r => r.telemetry.sun_alt_deg,
+        "Sub-Lunar", "#7dd3fc", "Sun Alt", "#fbbf24", activeIdx
+      );
+      drawSeriesCanvas(
+        $("chartRaDec"), records,
+        r => r.telemetry.ra_hours, r => r.telemetry.dec_deg,
+        "RA (h)", "#34d399", "Dec (°)", "#c084fc", activeIdx
+      );
+
+      rowsEl.innerHTML = records.map(r => {
+        const active = r.date === selectedDate ? "active-row" : "";
         const flagCls = r.output.audit_flag === "OK" ? "ok" : "warn";
-        const refText = r.comparison.ref_name ?? `<span class="muted">-</span>`;
         return `
-          <tr>
+          <tr class="${active}" data-date="${r.date}">
             <td><strong>${r.date}</strong></td>
             <td>${r.output.label}</td>
             <td class="${r.guards.rule_matches_label_v9_8 ? "muted" : "warn"}">${r.output.rule_label}</td>
-            <td>${r.params.offset.toFixed(4)}</td>
-            <td>${r.params.ratio.toFixed(4)}</td>
-            <td>${r.output.time_conf_pct}% / ${r.output.type_conf_pct}%</td>
-            <td><span class="badge ${flagCls}">${r.output.audit_flag || "OK"}</span></td>
-            <td>${refText}</td>
+            <td>${r.telemetry.sub_lunar_deg.toFixed(3)}°</td>
+            <td>${r.telemetry.sun_alt_deg.toFixed(1)}°</td>
+            <td>${r.telemetry.ra_hours.toFixed(2)}h</td>
+            <td>${r.telemetry.dec_deg.toFixed(1)}°</td>
+            <td>${r.params.offset.toFixed(3)} / ${r.params.ratio.toFixed(3)}</td>
+            <td><span class="badge ${flagCls}">${r.output.audit_flag}</span></td>
+            <td>${r.comparison.ref_name ?? `<span class="muted">-</span>`}</td>
             <td>${compBadge(r.comparison.name_status)}</td>
           </tr>
         `;
       }).join("");
+
+      rowsEl.querySelectorAll("tr[data-date]").forEach(tr => {
+        tr.addEventListener("click", () => {
+          selectedDate = tr.dataset.date;
+          renderAll(currentView);
+        });
+      });
+    }
+
+    function runCheck(showAll = false) {
+      if (!engine) return;
+      const startY = Number($("yearInput").value);
+      const endRaw = $("yearEndInput").value.trim();
+      const endY = endRaw ? Number(endRaw) : startY;
+      const lbl = $("fLabel").value;
+      const flg = $("fFlag").value;
+
+      const t0 = performance.now();
+      const filtered = allRecords.filter(r => {
+        const y = Number(r.date.slice(0, 4));
+        if (!showAll) {
+          if (y < Math.min(startY, endY) || y > Math.max(startY, endY)) return false;
+        }
+        if (lbl && r.output.label !== lbl) return false;
+        if (flg && !r.output.audit_flag.includes(flg)) return false;
+        return true;
+      });
+      const ms = (performance.now() - t0).toFixed(2);
+
+      renderAll(filtered);
+      statusEl.textContent = showAll
+        ? `Engine memproses seluruh dataset (${allRecords.length} baris) → ${filtered.length} hasil (${ms} ms).`
+        : `Engine mengecek tahun ${startY === endY ? startY : `${Math.min(startY, endY)}–${Math.max(startY, endY)}`} → ${filtered.length} gerhana (${ms} ms).`;
     }
 
     try {
-      const engine = await loadFso2Engine();
-      allRecords = engine.listAll();
-      metaEl.textContent = `${engine.meta.name} v${engine.meta.version} · ${engine.count} baris`;
-      renderStats(allRecords);
-      renderTable();
-      ["qDate", "fLabel", "fFlag", "fComp"].forEach(id => $(id).addEventListener("input", renderTable));
+      engine = await loadFso2Engine();
+      allRecords = engine.listAll().map(enrichTelemetry);
+      metaEl.textContent = `${engine.meta.name} v${engine.meta.version} · ${allRecords.length} baris`;
+      runCheck(false);
+
+      $("btnCheck").addEventListener("click", () => runCheck(false));
+      $("btnAll").addEventListener("click", () => runCheck(true));
+      $("yearInput").addEventListener("keydown", e => { if (e.key === "Enter") runCheck(false); });
+      $("yearEndInput").addEventListener("keydown", e => { if (e.key === "Enter") runCheck(false); });
+      $("fLabel").addEventListener("change", () => runCheck(false));
+      $("fFlag").addEventListener("change", () => runCheck(false));
     } catch (err) {
       metaEl.innerHTML = `<span class="badge bad">${err.message}</span>`;
+      statusEl.textContent = "Gagal memuat engine/dataset.";
     }
   </script>
 </body>
 </html>
-
