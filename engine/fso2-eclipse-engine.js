@@ -1,7 +1,7 @@
 export const ENGINE_META = {
   name: "FSO2 Eclipse Engine",
   version: "9.8.0",
-  sourceDataset: "flat_sky_eclipse_engine_v9_8.csv",
+  sourceDataset: "flat_sky_eclipse_engine_v9_8.json",
   comparisonSource: "NASA Besselian Ref (UI side-by-side only)",
 };
 
@@ -14,38 +14,17 @@ export function classifyV98(row) {
   return "CINCIN";
 }
 
-export function parseCsvRows(csvText) {
-  const lines = csvText.trim().split(/\r?\n/);
-  if (lines.length < 2) return [];
-  const headers = lines[0].split(",").map((h) => h.trim());
-
-  return lines.slice(1).map((line) => {
-    const vals = [];
-    let cur = "";
-    let inQuotes = false;
-    for (let i = 0; i < line.length; i++) {
-      const ch = line[i];
-      if (ch === '"') inQuotes = !inQuotes;
-      else if (ch === "," && !inQuotes) {
-        vals.push(cur.trim());
-        cur = "";
-      } else cur += ch;
-    }
-    vals.push(cur.trim());
-
-    const row = {};
-    headers.forEach((h, idx) => {
-      row[h] = vals[idx] ?? "";
-    });
-    return row;
-  });
-}
-
 export function evaluateRow(row) {
+  const comp = row.comparison ?? {};
+  const rawRef = comp.ref_name ?? row.ref_name ?? null;
+  const refName = rawRef && rawRef !== "-" ? String(rawRef).trim() : null;
+  const nameStatus = comp.name_status ?? row.name_status ?? "N/A";
+
   const offset = Number(row.offset);
   const latMoon = Number(row.lat_moon);
   const engineLabel = row.label_v9_8 || classifyV98(row);
-  const refName = row.ref_name && row.ref_name !== "-" ? row.ref_name : null;
+  const ruleLabel = classifyV98(row);
+  const auditFlag = String(row.audit_flag ?? "OK");
 
   return {
     engine: ENGINE_META.name,
@@ -63,17 +42,19 @@ export function evaluateRow(row) {
     },
     guards: {
       offset_matches_abs_lat_moon: Math.abs(offset - Math.abs(latMoon)) < 1e-9,
+      rule_matches_label_v9_8: ruleLabel === engineLabel,
     },
     output: {
       label: engineLabel,
+      rule_label: ruleLabel,
       time_conf_pct: Number(row.time_conf_pct),
       type_conf_pct: Number(row.type_conf_pct),
-      audit_flag: row.audit_flag || "OK",
+      audit_flag: auditFlag,
     },
     comparison: {
-      source: ENGINE_META.comparisonSource,
+      source: comp.source || ENGINE_META.comparisonSource,
       ref_name: refName,
-      name_status: row.name_status || "N/A",
+      name_status: nameStatus,
       match: refName ? engineLabel === refName : null,
     },
   };
@@ -88,6 +69,12 @@ export function createEngine(rows) {
     count: records.length,
     getByDate: (date) => byDate.get(date) ?? null,
     listAll: () => records,
-    filterByFlag: (flag) => records.filter((r) => r.output.audit_flag.includes(flag)),
+    filterByFlag: (flag) =>
+      records.filter((r) => String(r.output.audit_flag ?? "").includes(flag)),
   };
+}
+
+export function createEngineFromJson(jsonData) {
+  const rows = Array.isArray(jsonData) ? jsonData : (jsonData?.records ?? []);
+  return createEngine(rows);
 }
