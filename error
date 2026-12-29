@@ -1,0 +1,9 @@
+<script src="fso2-eclipse-engine-v9_8.js"></script>
+<script>
+  try {
+    const out = FSO2EclipseEngine.runEngine({ startYear: 2026, endYear: 2030 });
+    document.body.textContent = "OK: " + out.rows.length + " baris";
+  } catch (e) {
+    document.body.textContent = "ERR: " + (e && e.message ? e.message : e);
+  }
+</script>
